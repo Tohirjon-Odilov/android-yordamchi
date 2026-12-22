@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Android Yordamchi</title>
+<style>
+:root{--bg:#f3f5f2;--panel:#fff;--ink:#17231f;--soft:#5a6a64;--line:#d9e0db;--acc:#0b6b58;--accink:#fff;--tint:#e2efea;--bad:#b3341f;--warn:#8a5a00;--good:#0b6b58}
+@media(prefers-color-scheme:dark){:root{--bg:#101816;--panel:#18221f;--ink:#e9f0ec;--soft:#9db0a8;--line:#2b3a35;--acc:#5fd0b2;--accink:#08201a;--tint:#1e332c;--bad:#ff8f78;--warn:#f0bd5a;--good:#5fd0b2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+.app{max-width:1040px;margin:0 auto;padding:28px 20px 80px}
+header{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:24px}
+h1{font-size:22px;margin:0}h2{font-size:26px;line-height:1.25;margin:0 0 6px}h3{font-size:16px;margin:26px 0 8px}
+p{margin:0 0 12px;max-width:65ch}a{color:var(--acc)}.soft{color:var(--soft)}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 16px;cursor:pointer;min-height:42px}
+button:hover{border-color:var(--acc)}button.main{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text]{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 12px;min-height:42px;width:210px;max-width:100%}
+select{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 12px;min-height:42px;max-width:100%}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:26px;overflow-x:auto}
+nav button{border:0;background:none;border-radius:0;padding:10px 14px;white-space:nowrap;color:var(--soft);border-bottom:3px solid transparent}
+nav button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--acc)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;align-items:start}
+.cols .panel{margin:0}
+ol{padding-left:22px;margin:0 0 12px}li{margin-bottom:5px}
+.item{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}.item b{display:block;overflow-wrap:anywhere}.item span{color:var(--soft);font-size:14px}
+label.item{cursor:pointer;justify-content:flex-start}input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:12px}tr:first-child td{border:0}
+.note{padding:12px 0;border-top:1px solid var(--line)}.note:first-child{border:0;padding-top:0}
+.note b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:9px;background:currentColor}
+.bad b{color:var(--bad)}.warn b{color:var(--warn)}.good b{color:var(--good)}
+.bar{height:8px;border-radius:4px;background:var(--tint);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc)}
+#msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:10px;max-width:min(620px,92vw);z-index:5}
+#busy{position:fixed;inset:0 0 auto;height:4px;background:linear-gradient(90deg,transparent,var(--acc),transparent);background-size:50% 100%;background-repeat:no-repeat;animation:go 1.1s linear infinite}
+@keyframes go{from{background-position:-100% 0}to{background-position:200% 0}}
+@media(prefers-reduced-motion:reduce){#busy{animation:none;background:var(--acc)}}
+audio{width:100%;margin-top:8px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:24px;max-width:460px}dialog::backdrop{background:#0008}
+</style>
+</head>
+<body>
+<div id="busy" hidden></div>
+<div class="app">
+<header><h1>Android Yordamchi</h1>
+<div class="row" id="picker" hidden><label for="dev" class="soft">Qurilma</label><select id="dev"></select><button id="other">Boshqa qurilma</button></div></header>
+
+<section id="connect">
+<h2>Qurilmani ulang</h2>
+<p class="soft">Telefon, planshet, TV quti, Google TV yoki Apple TV bo'lishi mumkin. Faqat o'zingizniki yoki egasi ruxsat bergan qurilmani ulang.</p>
+<div class="panel" id="adbbox" hidden><h3 style="margin-top:0">Bir martalik tayyorgarlik</h3><p>Kompyuterda ADB yo'q. Bu Google'ning Android qurilmalarga ulanish vositasi, usiz dastur ishlamaydi. Tugmani bosib, Google'ning <a href="https://developer.android.com/studio/terms" target="_blank" rel="noopener">foydalanish shartlariga</a> rozi bo'lasiz.</p><button class="main" id="getadb">ADB'ni Google'dan yuklab olish</button></div>
+<div class="panel"><div id="list"></div><button id="refresh">Ro'yxatni yangilash</button></div>
+<div class="cols">
+<div class="panel"><h3 style="margin-top:0">1. Avval debugging'ni yoqing</h3>
+<ol><li>Sozlamalar ichidan <b>Qurilma haqida</b> bo'limini oching.</li><li><b>Build number</b> (Xiaomi'da MIUI/HyperOS versiyasi) ustiga 7 marta bosing.</li><li>Orqaga qaytib <b>Dasturchi sozlamalari</b>ni oching, <b>USB debugging</b>ni yoqing.</li><li>Ulanganda ekranda chiqqan so'rovga <b>Allow</b> bosing.</li></ol><p class="soft">Google TV'da: Settings &gt; System &gt; About &gt; Android TV OS build ustiga 7 marta, keyin System &gt; Developer options.</p></div>
+<div class="panel"><h3 style="margin-top:0">2a. Kabel bilan (telefon)</h3><p>Ma'lumot uzatadigan kabel bilan ulang. Telefon shu sahifaning tepasida o'zi paydo bo'ladi.</p></div>
+<div class="panel"><h3 style="margin-top:0">2b. Wi-Fi bilan (TV quti, Google TV, Apple TV)</h3><p>Kompyuter va televizor bitta Wi-Fi'da bo'lsin.</p>
+<div class="row"><button id="scan" class="main">Uy tarmog'idan qidirish</button><button id="appleopen">Apple TV bo'limi</button></div><div id="found"></div>
+<p class="soft" style="margin-top:14px">Yoki IP manzilni yozing:</p><div class="row"><input type="text" id="addr" placeholder="192.168.1.25" aria-label="IP manzil"><button id="conn">Ulash</button></div>
+<details id="pairbox" style="margin-top:14px"><summary>Kod bilan juftlash (Google TV va Android 11+)</summary><p class="soft">Qurilmada Wireless debugging ichida "Pair device with pairing code"ni oching. Ekranda chiqqan manzil va 6 xonali kodni yozing, oynani yopmang.</p><div class="row"><input type="text" id="paddr" placeholder="192.168.1.25:37123" aria-label="Juftlash manzili"><input type="text" id="pcode" placeholder="123456" aria-label="Juftlash kodi"><button id="pair">Juftlash</button></div></details></div>
+</div>
+<div class="panel" style="margin-top:16px"><h3 style="margin-top:0">Ulagandan keyin qaysi tartibda ishlatiladi</h3><ol><li><b>Tekshirish</b>: avval sababini bilib oling.</li><li><b>Tozalash</b>: ishlatmaydigan ilovalarni belgilang. Tanimasangiz, belgilamang.</li><li><b>Tezlashtirish</b>: animatsiya va keshdan boshlang.</li><li>Qurilmani o'chirib yoqing va farqini ko'ring.</li><li>TV qutida <b>TV bosh ekrani</b>ni o'rnating.</li><li>Biror narsa yoqmasa, <b>Qaytarish</b>ni bosing.</li></ol></div></section>
+
+<section id="apple" hidden>
+<p><button id="appleback">Orqaga</button></p>
+<h2 id="aname">Apple TV</h2><p id="ainfo" class="soft"></p>
+<p>Apple begona dasturga Apple TV ilovalarini o'chirish yoki bosh ekranini almashtirishga ruxsat bermaydi. Lekin quyidagi sozlamalarni pult bilan o'zingiz qilsangiz, u yengilroq ishlashi mumkin. Yuqoridan pastga qarab bajaring.</p>
+<div class="panel">
+<label class="item"><input type="checkbox"><div><b>Qayta yoqish</b><span>Settings &gt; System &gt; Restart. Vaqtinchalik qotishlarni ko'pincha shuning o'zi tuzatadi.</span></div></label>
+<label class="item"><input type="checkbox"><div><b>Ochiq ilovalarni yopish</b><span>Pultdagi TV (Home) tugmasini ikki marta bosing, ilovani tanlab, yuqoriga suring.</span></div></label>
+<label class="item"><input type="checkbox"><div><b>Tizimni yangilash</b><span>Settings &gt; System &gt; Software Updates &gt; Update Software.</span></div></label>
+<label class="item"><input type="checkbox"><div><b>Joy bo'shatish</b><span>Settings &gt; General &gt; Manage Storage. Ishlatmaydigan ilova yonidagi savat belgisini bosing.</span></div></label>
+<label class="item"><input type="checkbox"><div><b>Fon yangilanishini o'chirish</b><span>Settings &gt; General &gt; Background App Refresh.</span></div></label>
+<label class="item"><input type="checkbox"><div><b>Animatsiyani kamaytirish</b><span>Settings &gt; Accessibility &gt; Motion &gt; Reduce Motion.</span></div></label>
+</div>
+<div class="panel"><b>Yordam bermasa</b><p style="margin:6px 0 0">Settings &gt; System &gt; Reset hamma narsani o'chiradi: ilovalar va hisoblarga qayta kirishga to'g'ri keladi. Faqat oxirgi chora sifatida ishlating. Video to'xtab-to'xtab ko'rsatsa, avval internetni tekshiring, sabab ko'pincha o'sha yerda bo'ladi.</p></div>
+</section>
+
+<main id="work" hidden>
+<nav role="tablist"><button role="tab" data-tab="info">Tekshirish</button><button role="tab" data-tab="apps">Tozalash</button><button role="tab" data-tab="speed">Tezlashtirish</button><button role="tab" data-tab="tv">TV bosh ekrani</button><button role="tab" data-tab="mic">Mikrofon</button><button role="tab" data-tab="undo">Qaytarish</button></nav>
+
+<section data-page="info"><h2>Qurilma holati</h2><p class="soft">Faqat o'qiydi, sozlamalarga tegmaydi. Bir daqiqagacha vaqt oladi.</p><p><button class="main" id="runinfo">Tekshirishni boshlash</button> <button id="saveinfo" hidden>Hisobotni saqlash</button></p><div id="infoout"></div></section>
+
+<section data-page="apps"><h2>Keraksiz ilovalar</h2><p class="soft">Ro'yxatda faqat shu qurilmada topilgan, o'chirsa bo'ladigan ilovalar bor. Ular butunlay yo'qolmaydi, "Qaytarish" bo'limidan yoqib olasiz.</p><div id="appsout"></div><p><button class="main" id="disable" disabled>Tanlanganlarni o'chirish</button></p></section>
+
+<section data-page="speed"><h2>Tezlashtirish</h2><div class="panel">
+<div class="item"><div><b>Animatsiyalarni ikki baravar tezlashtirish</b><span>Oynalar tezroq ochiladi, darhol seziladi</span></div><button id="anim">Yoqish</button></div>
+<div class="item"><div><b>Keshni tozalash</b><span>Vaqtinchalik fayllar o'chadi, rasm va hisoblar joyida qoladi</span></div><button id="cache">Tozalash</button></div>
+<div class="item"><div><b>Ilovalarni qayta optimallash</b><span>10-30 daqiqa. Quvvatga ulang va kabelni uzmang</span></div><button id="opt">Boshlash</button></div></div></section>
+
+<section data-page="tv"><h2>Yengil TV bosh ekrani</h2><p class="soft">Zavod bosh ekrani o'rniga reklamasiz, pult bilan boshqariladigan ekran o'rnatadi. Ilovani tepaga qo'yish uchun pultda OK tugmasini bosib turing.</p><div class="panel"><div class="row"><button class="main" id="lon">O'rnatish</button><button id="loff">Eski ekranni qaytarish</button></div><p id="lout" style="margin:14px 0 0"></p></div></section>
+
+<section data-page="mic"><h2>Mikrofon sinovi</h2><p>Telefon qulfini oching, tugmani bosing va <b>sinov tugaguncha baland ovozda sanang</b>: bir, ikki, uch... Taxminan 15 soniya davom etadi.</p><p class="soft">Yozuvlar faqat shu oynada qoladi. Sinov ilovasi oxirida o'zi o'chadi.</p><p><button class="main" id="mic">Sinovni boshlash</button></p><div id="micout"></div></section>
+
+<section data-page="undo"><h2>O'zgarishlarni qaytarish</h2><div class="panel" id="undoout"></div><button id="undo">Hammasini avvalgi holatga qaytarish</button></section>
+</main></div>
+<div id="msg" role="status" hidden></div>
+<dialog id="ask"><p id="askt"></p><div class="row"><button class="main" id="yes">Ha, davom etish</button><button id="no">Bekor qilish</button></div></dialog>
+
+<script>
+const $=id=>document.getElementById(id),key=location.hash.slice(1);let serial=null,busy=0,last=null,fast=false,timer;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(t,ms=8000){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('msg').hidden=true,ms)}
+async function call(name,body={},quiet){if(!quiet){busy++;$('busy').hidden=false}
+ if(['disable','restore','launcher_on','launcher_off','undo'].includes(name))say("Bajarilmoqda va saqlanmoqda, yarim daqiqagacha. Qurilmani o'chirmang.",60000);
+ try{const send=(n,b)=>fetch('/api/'+n,{method:'POST',headers:{'X-Kalit':key},body:JSON.stringify(b)});let r=await send(name,{serial,...body}),j=await r.json();while(r.ok&&j.job){r=await send('job',{job:j.job});j=await r.json()}if(!r.ok)throw Error(j.error);return j}
+ catch(e){if(!quiet)say(e instanceof TypeError?'Dastur yopilgan. Uni qayta oching.':e.message);throw e}
+ finally{if(!quiet&&!--busy)$('busy').hidden=true}}
+function ask(t){$('askt').textContent=t;$('ask').returnValue='';$('ask').showModal();return new Promise(r=>{$('yes').onclick=()=>$('ask').close('yes');$('no').onclick=()=>$('ask').close('no');$('ask').onclose=()=>r($('ask').returnValue==='yes')})}
+function on(id,fn){$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{await fn(b)}catch(e){}finally{b.disabled=false;if(id==='disable')count()}}}
+
+async function refresh(quiet){const {devices,noadb}=await call('devices',{},quiet);$('adbbox').hidden=!noadb;$('list').hidden=!!noadb;
+ $('list').innerHTML=devices.length?devices.map(d=>`<div class="item"><div><b>${esc(d.model)}</b><span>${d.state==='device'?'Tayyor, '+esc(d.serial):d.state==='unauthorized'?"Qurilma ekranidagi so'rovga Allow bosing":"Aloqa yo'q, qayta ulang"}</span></div>${d.state==='device'?`<button class="main" data-pick="${esc(d.serial)}">Tanlash</button>`:''}</div>`).join(''):'<p class="soft">Hozircha qurilma ulanmagan.</p>';
+ const ok=devices.filter(d=>d.state==='device');$('dev').innerHTML=ok.map(d=>`<option value="${esc(d.serial)}">${esc(d.model)} (${esc(d.serial)})</option>`).join('');if(serial)$('dev').value=serial;return ok}
+function pick(s){serial=s;$('dev').value=s;$('connect').hidden=true;$('work').hidden=$('picker').hidden=false;$('infoout').innerHTML=$('micout').innerHTML=$('lout').textContent='';$('saveinfo').hidden=true;tab('info')}
+$('list').onclick=e=>{const s=e.target.dataset.pick;if(s)pick(s)};$('dev').onchange=()=>pick($('dev').value);
+$('other').onclick=()=>{serial=null;$('connect').hidden=false;$('work').hidden=$('picker').hidden=true;refresh()};
+on('refresh',()=>refresh());
+on('getadb',async b=>{b.textContent='Yuklanmoqda...';try{await call('get_adb');await refresh();say('ADB tayyor. Endi qurilmani ulang.')}finally{b.textContent="ADB'ni Google'dan yuklab olish"}});
+on('scan',async()=>{$('found').textContent='Qidirilmoqda...';try{const r=await call('scan');tvs=r.tvs;$('found').innerHTML=r.tvs.length?r.tvs.map((v,i)=>`<div class="item"><div><b>${esc(v.name)}</b><span>${esc([v.model,v.version&&'tvOS '+v.version,v.ip].filter(Boolean).join(', '))}${v.kind==='android'&&!v.port&&!v.pair?"<br>Debugging yoqilmagan. Google TV'da: Settings > System > About > Android TV OS build ustiga 7 marta bosing, keyin System > Developer options ichida USB debugging'ni yoqib, qayta qidiring. Shunda ham Ulash chiqmasa va menyuda Wireless debugging bo'lsa, uni ham yoqing.":''}</span></div>${v.kind==='apple'?`<button data-tv="${i}">Ochish</button>`:v.pair?`<button data-tv="${i}">Juftlash</button>`:v.port?`<button data-tv="${i}">Ulash</button>`:''}</div>`).join('')+'<p class="soft">Nomi va IP manzili o\'zingizniki ekanini tekshiring.</p>':"<p style='margin-top:12px'>Topilmadi. Debugging yoqilganini va Wi-Fi bir xilligini tekshiring. Mac mahalliy tarmoqqa ruxsat so'ragan bo'lsa, ruxsat bering: Tizim sozlamalari > Maxfiylik va xavfsizlik > Mahalliy tarmoq.</p>"}catch(e){$('found').textContent=''}});
+async function conn(a){const r=await call('connect',{addr:a});if(r.waiting)say("Qurilma ekraniga qarang va so'rovga Allow bosing");for(let i=0;i<40;i++){const ok=await refresh(true);if(ok.some(d=>d.serial===r.serial))return pick(r.serial);await new Promise(x=>setTimeout(x,1500))}say("Ruxsat berilmadi. Qurilma ekranida Allow bosib, qayta ulang.")}
+let tvs=[];function apple(v){$('msg').hidden=true;$('aname').textContent=v?v.name:'Apple TV';$('ainfo').textContent=v?[v.model,v.version&&'tvOS '+v.version,v.ip].filter(Boolean).join(', '):"Televizorni tanlash uchun orqaga qaytib, uy tarmog'idan qidiring. Qidirmasdan ham quyidagilarni bajarsangiz bo'ladi.";document.querySelectorAll('#apple input').forEach(i=>i.checked=false);$('connect').hidden=true;$('apple').hidden=false;scrollTo(0,0)}
+$('appleopen').onclick=()=>apple();$('appleback').onclick=()=>{$('apple').hidden=true;$('connect').hidden=false};
+$('found').onclick=e=>{const v=tvs[e.target.dataset.tv];if(!v)return;if(v.kind==='apple')return apple(v);if(v.pair){$('pairbox').open=true;$('paddr').value=v.ip+':'+v.pair;$('pcode').focus();return say("Televizor ekranidagi 6 xonali kodni yozing.")}conn(v.ip+':'+v.port).catch(()=>{})};on('conn',()=>conn($('addr').value));
+on('pair',async()=>{const r=await call('pair',{addr:$('paddr').value.trim(),code:$('pcode').value.trim()});if(r.serial){await refresh(true);pick(r.serial);say('Juftlandi va ulandi.')}else say("Juftlandi. Endi Wireless debugging sahifasidagi asosiy manzilni yuqoriga yozib, Ulash'ni bosing.")});
+
+function tab(n){document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===n));document.querySelectorAll('[data-page]').forEach(p=>p.hidden=p.dataset.page!==n);if(n==='apps'||n==='undo')loadApps().catch(()=>{});if(n==='speed'||n==='undo'||n==='tv')loadStatus().catch(()=>{})}
+document.querySelector('nav').onclick=e=>{if(e.target.dataset.tab)tab(e.target.dataset.tab)};
+const gb=m=>m>=1024?(m/1024).toFixed(1)+' GB':m+' MB',notes=a=>a.map(x=>`<div class="note ${x.level}"><b>${esc(x.title)}</b><div>${esc(x.text)}</div></div>`).join('');
+const table=(rows,unit)=>rows.length?`<table>${rows.map(r=>`<tr><td>${esc(r.name)}${r.kind?', '+r.kind:''}</td><td>${r.value}${unit}</td></tr>`).join('')}</table>`:'<p class="soft">Hech narsa topilmadi.</p>';
+const meter=(t,free,total)=>`<tr><td>${t}<div class="bar"><i style="width:${total?100-100*free/total:0}%"></i></div></td><td>${gb(free)} bo'sh<br><span class="soft">jami ${gb(total)}</span></td></tr>`;
+on('runinfo',async()=>{const r=last=await call('info');const b=r.battery;$('saveinfo').hidden=false;
+ $('infoout').innerHTML=`<div class="panel">${notes(r.advice)}</div><div class="cols"><div class="panel"><h3 style="margin-top:0">${esc(r.model)}</h3><table><tr><td>Android</td><td>${esc(r.android)}</td></tr><tr><td>Chip</td><td>${esc(r.chip)}, ${r.cores} yadro</td></tr>${meter('Operativ xotira',r.ram_free,r.ram_total)}${meter('Doimiy xotira',r.disk_free,r.disk_total)}${r.speed!=null?`<tr><td>Yozish tezligi</td><td>~${r.speed} MB/s</td></tr>`:''}${b?`<tr><td>Batareya</td><td>${b.level}%, ${esc(b.health)}, ${b.temp}°C</td></tr>`:''}</table></div><div class="panel"><h3 style="margin-top:0">Xotirani eng ko'p olganlar</h3>${table(r.ram,' MB')}</div><div class="panel"><h3 style="margin-top:0">Protsessorni band qilganlar</h3>${table(r.cpu,'%')}</div><div class="panel"><h3 style="margin-top:0">Qulash va qotishlar</h3>${table(r.crashes,' marta')}</div></div>`});
+$('saveinfo').onclick=()=>{const r=last,L=['Android Yordamchi hisoboti, '+new Date().toLocaleString(),'',r.model,'Android '+r.android+', '+r.chip,"Operativ xotira: "+gb(r.ram_free)+" bo'sh / "+gb(r.ram_total),"Doimiy xotira: "+gb(r.disk_free)+" bo'sh / "+gb(r.disk_total),'',...r.advice.map(a=>'- '+a.title+'. '+a.text),'','Xotira:',...r.ram.map(x=>'  '+x.name+' '+x.value+' MB'),'Protsessor:',...r.cpu.map(x=>'  '+x.name+' '+x.value+'%'),'Qulashlar:',...r.crashes.map(x=>'  '+x.name+' '+x.kind+' '+x.value)];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain'}));a.download='hisobot.txt';a.click()};
+
+const chosen=()=>[...document.querySelectorAll('#appsout input:checked')].map(i=>i.value);
+function count(){const n=chosen().length;$('disable').disabled=!n;$('disable').textContent=n?`${n} ta ilovani o'chirish`:"Tanlanganlarni o'chirish"}
+async function loadApps(){const r=await call('apps'),g={};r.apps.forEach(a=>(g[a.group]=g[a.group]||[]).push(a));
+ $('appsout').innerHTML=Object.keys(g).map(n=>`<h3>${esc(n)}</h3><div class="panel">${g[n].map(a=>`<label class="item"><input type="checkbox" value="${esc(a.pkg)}"><div><b>${esc(a.name)}</b><span>${esc(a.note)}</span></div></label>`).join('')}</div>`).join('')||"<div class='panel'>Bu qurilmada ro'yxatdagi keraksiz ilovalar topilmadi.</div>";
+ $('undoout').innerHTML=r.disabled.length?r.disabled.map(a=>`<div class="item"><b>${esc(a.name)}</b><button data-back="${esc(a.pkg)}">Yoqish</button></div>`).join(''):"<p class='soft' style='margin:0'>O'chirilgan ilova yo'q.</p>";count()}
+$('appsout').onchange=count;
+const done=(r,t)=>say(`${r.done.length} ta ilova ${t}.`+(r.failed.length?` Bo'lmadi: ${r.failed.join(', ')}`:''));
+on('disable',async()=>{const p=chosen();if(!await ask(`${p.length} ta ilova o'chiriladi. Keyin "Qaytarish" bo'limidan yoqishingiz mumkin.`))return;done(await call('disable',{pkgs:p}),"o'chirildi");await loadApps()});
+$('undoout').onclick=async e=>{const p=e.target.dataset.back;if(!p)return;e.target.disabled=true;try{done(await call('restore',{pkgs:[p]}),'yoqildi');await loadApps()}catch(x){e.target.disabled=false}};
+
+async function loadStatus(){const s=await call('status');fast=s.fast;$('anim').textContent=fast?'Avvalgi holatga':'Yoqish';$('loff').hidden=!s.launcher;$('lon').textContent=s.launcher?"Qayta o'rnatish":"O'rnatish"}
+on('anim',async()=>{await call('animation',{fast:!fast});await loadStatus();say(fast?'Animatsiyalar tezlashdi.':'Animatsiyalar avvalgi holatga qaytdi.')});
+on('cache',async()=>{const r=await call('cache');say(r.freed?`${gb(r.freed)} bo'shadi.`:"Kesh tozalandi, sezilarli joy bo'shamadi.")});
+on('opt',async()=>{if(!await ask("10-30 daqiqa davom etadi, bu payt qurilma qizishi va sekinlashishi mumkin. Boshlaymi?"))return;await call('optimize');say('Optimallash tugadi. Qurilmani o\'chirib yoqing.')});
+on('lon',async()=>{let r=await call('launcher_on');if(r.old){if(!await ask("Bu qurilmada zavod bosh ekrani faqat vaqtincha o'chirilsa almashadi. Yangi ekran ochilmasa, eskisi o'zi qaytadi. Keyin \"Yordamchi ekran\"ni qutining o'zidan o'chirmang, faqat shu yerdagi \"Eski ekranni qaytarish\"ni bosing. Davom etamizmi?")){await call('launcher_off');$('lout').textContent="Bekor qilindi, zavod ekrani o'z joyida.";await loadStatus();say('Bekor qilindi.');return}r=await call('launcher_on',{replace:true})}$('lout').textContent=r.active?"O'rnatildi. Televizorda yangi bosh ekran ochildi.":"O'rnatildi. Pultda Home tugmasini bosing, \"Yordamchi ekran\"ni tanlab, \"Doim\"ni bosing. So'rov chiqmasa, Sozlamalar > Ilovalar > Standart ilovalar > Bosh ekrandan tanlang.";await loadStatus();say('Tayyor.')});
+on('loff',async()=>{await call('launcher_off');$('lout').textContent='Eski bosh ekran qaytdi.';await loadStatus();say('Tayyor.')});
+on('mic',async b=>{b.textContent='Gapiring...';$('micout').innerHTML='';try{const r=await call('mic');$('micout').innerHTML=`<div class="panel">${notes([r.verdict])}</div><div class="cols">${r.results.map(x=>`<div class="panel"><b>${esc(x.name)}</b><div class="soft">${x.error?esc(x.error):x.zero?"Signal yo'q":'Eng baland nuqta '+x.peak+' dB'}</div>${x.error?'':`<div class="bar"><i style="width:${Math.max(0,Math.min(100,(x.peak+80)*1.25))}%"></i></div>`}${x.wav?`<audio controls src="data:audio/wav;base64,${x.wav}"></audio>`:''}</div>`).join('')}</div>`}finally{b.textContent='Sinovni boshlash'}});
+on('undo',async()=>{if(!await ask("O'chirilgan ilovalar yoqiladi, animatsiya va bosh ekran avvalgi holatga qaytadi."))return;const r=await call('undo');say(r.failed.length?`Qaytdi, lekin bular yoqilmadi: ${r.failed.join(', ')}`:'Hammasi avvalgi holatga qaytdi.');await loadApps();await loadStatus()});
+refresh().catch(()=>{});setInterval(()=>{serial?call('ping',{},true).catch(()=>{}):refresh(true).catch(()=>{})},4000);
+</script>
+</body></html>
